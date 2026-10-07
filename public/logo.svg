@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <!-- Gradiente Dourado Premium -->
+    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D06B" />
+      <stop offset="50%" stop-color="#C59B27" />
+      <stop offset="100%" stop-color="#916E13" />
+    </linearGradient>
+  </defs>
+
+  <!-- Círculo e Moldura Elegante -->
+  <circle cx="100" cy="100" r="92" fill="none" stroke="url(#goldGradient)" stroke-width="2" />
+  <circle cx="100" cy="100" r="86" fill="none" stroke="url(#goldGradient)" stroke-width="1" stroke-dasharray="4,2" />
+
+  <!-- Ícone Tesoura Clássica -->
+  <g transform="translate(100, 78) scale(0.85)" fill="url(#goldGradient)">
+    <!-- Lâmina Esquerda & Elo -->
+    <path d="M-4,-35 C-2,-15 12,10 25,25 C28,28 32,25 30,21 C18,8 4,-15 2,-35 Z" />
+    <circle cx="34" cy="32" r="11" fill="none" stroke="url(#goldGradient)" stroke-width="3" />
+    
+    <!-- Lâmina Direita & Elo -->
+    <path d="M4,-35 C2,-15 -12,10 -25,25 C-28,28 -32,25 -30,21 C-18,8 -4,-15 -2,-35 Z" />
+    <circle cx="-34" cy="32" r="11" fill="none" stroke="url(#goldGradient)" stroke-width="3" />
+    
+    <!-- Parafuso Central -->
+    <circle cx="0" cy="-5" r="3.5" fill="url(#goldGradient)" />
+  </g>
+
+  <!-- Elemento Decorativo (Navalha / Estrelas) -->
+  <path d="M70,122 L130,122" stroke="url(#goldGradient)" stroke-width="1.5" stroke-linecap="round" />
+  <polygon points="100,118 103,122 100,126 97,122" fill="url(#goldGradient)" />
+
+  <!-- Tipografia -->
+  <text x="100" y="142" font-family="'Cinzel', 'Playfair Display', 'Georgia', serif" font-size="14" font-weight="700" fill="url(#goldGradient)" text-anchor="middle" letter-spacing="3">BARBEARIA</text>
+  <text x="100" y="158" font-family="'Montserrat', 'Helvetica', sans-serif" font-size="10" font-weight="400" fill="#E0E0E0" text-anchor="middle" letter-spacing="4">EXCLUSIVA</text>
+  
+  <!-- Detalhe Inferior -->
+  <text x="100" y="172" font-family="sans-serif" font-size="7" fill="url(#goldGradient)" text-anchor="middle" letter-spacing="2">EST. 2026</text>
+</svg>

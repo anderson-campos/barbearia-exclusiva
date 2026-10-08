@@ -21,6 +21,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Validação do telefone no servidor (DDD + número = 10 ou 11 dígitos)
+  const phoneDigits = customerPhone.replace(/\D/g, "");
+  if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+    return NextResponse.json(
+      { error: "Telefone inválido. Informe o DDD + número." },
+      { status: 400 }
+    );
+  }
+
   const service = establishment.services.find((s) => s.id === serviceId);
   const staff = establishment.staff.find((s) => s.id === staffId);
 
@@ -36,6 +45,7 @@ export async function POST(req: NextRequest) {
     new Date(startISO).getTime() + service.durationMinutes * 60000
   ).toISOString();
 
+  // Checagem de última hora: o horário ainda está livre para este profissional?
   try {
     const busy = await getBusySlotsForStaff(staffId, startISO, endISO);
     const stillFree = busy.every((b) => {

@@ -8,8 +8,21 @@ function formatPrice(cents: number) {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+// Formata o telefone enquanto o cliente digita: (11) 99999-9999
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (digits.length === 0) return "";
+  if (digits.length <= 2) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+// Data de hoje no horário de Brasília (formato AAAA-MM-DD).
+// Evita o bug de, à noite, o sistema já considerar o dia seguinte.
 function todayISO() {
-  return new Date().toISOString().split("T")[0];
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 }
 
 export function BookingWizard() {
@@ -39,7 +52,8 @@ export function BookingWizard() {
     [staffId]
   );
 
-   useEffect(() => {
+  // Busca os horários sempre que a data OU o profissional mudam
+  useEffect(() => {
     if (!date || !staffId) {
       setSlots([]);
       return;
@@ -54,8 +68,12 @@ export function BookingWizard() {
       .finally(() => setLoadingSlots(false));
   }, [date, staffId]);
 
+  // O telefone precisa ter DDD + número (10 ou 11 dígitos)
+  const phoneDigits = customerPhone.replace(/\D/g, "");
+  const phoneValid = phoneDigits.length === 10 || phoneDigits.length === 11;
+
   const canConfirm =
-    service && staff && date && time && customerName.trim() && customerPhone.trim();
+    service && staff && date && time && customerName.trim() && phoneValid;
 
   async function handleConfirm() {
     if (!canConfirm) return;
@@ -106,6 +124,7 @@ export function BookingWizard() {
         <h2 className="font-heading text-3xl font-bold mb-8">Agende seu horário</h2>
 
         <div className="grid md:grid-cols-4 gap-8">
+          {/* Coluna 1: Serviço */}
           <div>
             <h3 className="text-sm font-semibold text-text-muted mb-4 uppercase tracking-wide">
               1. Escolha o serviço
@@ -128,6 +147,7 @@ export function BookingWizard() {
             </div>
           </div>
 
+          {/* Coluna 2: Profissional */}
           <div>
             <h3 className="text-sm font-semibold text-text-muted mb-4 uppercase tracking-wide">
               2. Escolha o profissional
@@ -143,7 +163,7 @@ export function BookingWizard() {
                       : "border-border hover:border-primary/50"
                   }`}
                 >
-                  <div className="w-16 h-16 rounded-full bg-surface-2 overflow-hidden shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-surface-2 overflow-hidden shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={s.photo} alt={s.name} className="w-full h-full object-cover" />
                   </div>
@@ -156,6 +176,7 @@ export function BookingWizard() {
             </div>
           </div>
 
+          {/* Coluna 3: Data e hora */}
           <div>
             <h3 className="text-sm font-semibold text-text-muted mb-4 uppercase tracking-wide">
               3. Escolha a data e hora
@@ -168,7 +189,7 @@ export function BookingWizard() {
               className="w-full bg-surface-2 border border-border rounded-card px-4 py-3 mb-4 text-text-main"
             />
 
-                        {!staffId ? (
+            {!staffId ? (
               <p className="text-sm text-text-muted">
                 Escolha um profissional para ver os horários disponíveis.
               </p>
@@ -180,7 +201,9 @@ export function BookingWizard() {
               </p>
             ) : slots.every((s) => !s.available) ? (
               <p className="text-sm text-text-muted">
-                Nenhum horário disponível nesta data. Tente outro dia ou profissional.
+                {date === todayISO()
+                  ? "Não há mais horários disponíveis hoje. Tente outra data."
+                  : "Nenhum horário disponível nesta data. Tente outro dia ou profissional."}
               </p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
@@ -204,6 +227,7 @@ export function BookingWizard() {
             )}
           </div>
 
+          {/* Coluna 4: Resumo + dados do cliente */}
           <div>
             <h3 className="text-sm font-semibold text-text-muted mb-4 uppercase tracking-wide">
               4. Confirmar
@@ -238,13 +262,23 @@ export function BookingWizard() {
               onChange={(e) => setCustomerName(e.target.value)}
               className="w-full bg-surface-2 border border-border rounded-card px-4 py-3 mb-3 text-text-main placeholder:text-text-muted"
             />
-            <input
-              type="tel"
-              placeholder="Seu WhatsApp"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              className="w-full bg-surface-2 border border-border rounded-card px-4 py-3 mb-4 text-text-main placeholder:text-text-muted"
-            />
+
+            <div className="mb-4">
+              <input
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="WhatsApp: (11) 99999-9999"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(formatPhone(e.target.value))}
+                className="w-full bg-surface-2 border border-border rounded-card px-4 py-3 text-text-main placeholder:text-text-muted"
+              />
+              {customerPhone && !phoneValid && (
+                <p className="text-xs text-text-muted mt-1">
+                  Informe o DDD + número (ex: (11) 99999-9999)
+                </p>
+              )}
+            </div>
 
             <button
               disabled={!canConfirm || submitting}

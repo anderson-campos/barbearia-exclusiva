@@ -178,6 +178,10 @@ export function BookingWizard() {
               <p className="text-sm text-text-muted">
                 Estabelecimento fechado nesse dia.
               </p>
+            ) : slots.every((s) => !s.available) ? (
+              <p className="text-sm text-text-muted">
+                Nenhum horário disponível nesta data. Tente outro dia ou profissional.
+              </p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => (

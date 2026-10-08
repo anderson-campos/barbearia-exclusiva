@@ -57,17 +57,32 @@ export async function getBusySlotsForStaff(
     timeMin,
     timeMax,
     singleEvents: true,
-    privateExtendedProperty: [`staffId=${staffId}`],
   });
 
   const events = response.data.items ?? [];
+  const busy: { start: string; end: string }[] = [];
 
-  return events
-    .filter((e) => e.start?.dateTime && e.end?.dateTime)
-    .map((e) => ({
-      start: e.start!.dateTime as string,
-      end: e.end!.dateTime as string,
-    }));
+  for (const e of events) {
+    const eventStaffId = e.extendedProperties?.private?.staffId;
+
+    if (e.start?.dateTime && e.end?.dateTime) {
+      const blocksEveryone = !eventStaffId;
+      const blocksThisStaff = eventStaffId === staffId;
+
+      if (blocksEveryone || blocksThisStaff) {
+        busy.push({ start: e.start.dateTime, end: e.end.dateTime });
+      }
+      continue;
+    }
+
+    if (e.start?.date && e.end?.date) {
+      const startOfDay = new Date(`${e.start.date}T00:00:00-03:00`).toISOString();
+      const endOfDay = new Date(`${e.end.date}T00:00:00-03:00`).toISOString();
+      busy.push({ start: startOfDay, end: endOfDay });
+    }
+  }
+
+  return busy;
 }
 
 // Cria o evento no Google Calendar, marcado com o profissional

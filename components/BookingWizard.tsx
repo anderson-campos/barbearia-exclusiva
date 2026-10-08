@@ -168,7 +168,11 @@ export function BookingWizard() {
               className="w-full bg-surface-2 border border-border rounded-card px-4 py-3 mb-4 text-text-main"
             />
 
-            {loadingSlots ? (
+                        {!staffId ? (
+              <p className="text-sm text-text-muted">
+                Escolha um profissional para ver os horários disponíveis.
+              </p>
+            ) : loadingSlots ? (
               <p className="text-sm text-text-muted">Carregando horários...</p>
             ) : slots.length === 0 ? (
               <p className="text-sm text-text-muted">

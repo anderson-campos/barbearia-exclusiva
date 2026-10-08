@@ -39,17 +39,20 @@ export function BookingWizard() {
     [staffId]
   );
 
-  useEffect(() => {
-    if (!date) return;
+   useEffect(() => {
+    if (!date || !staffId) {
+      setSlots([]);
+      return;
+    }
     setLoadingSlots(true);
     setTime(null);
 
-    fetch(`/api/availability?date=${date}`)
+    fetch(`/api/availability?date=${date}&staffId=${staffId}`)
       .then((res) => res.json())
       .then((data) => setSlots(data.slots ?? []))
       .catch(() => setSlots([]))
       .finally(() => setLoadingSlots(false));
-  }, [date]);
+  }, [date, staffId]);
 
   const canConfirm =
     service && staff && date && time && customerName.trim() && customerPhone.trim();

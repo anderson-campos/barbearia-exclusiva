@@ -1,15 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { establishment } from "@/config/establishment";
-import { getBusySlots } from "@/lib/googleCalendar";
+import { getBusySlotsForStaff } from "@/lib/googleCalendar";
 import { TimeSlot } from "@/lib/types";
 
-// GET /api/availability?date=2026-09-30
+// GET /api/availability?date=2026-09-30&staffId=lucas
 export async function GET(req: NextRequest) {
   const dateParam = req.nextUrl.searchParams.get("date");
+  const staffId = req.nextUrl.searchParams.get("staffId");
 
   if (!dateParam) {
     return NextResponse.json(
       { error: "Parâmetro 'date' é obrigatório (formato YYYY-MM-DD)." },
+      { status: 400 }
+    );
+  }
+
+  if (!staffId) {
+    return NextResponse.json(
+      { error: "Parâmetro 'staffId' é obrigatório." },
       { status: 400 }
     );
   }
@@ -33,7 +41,7 @@ export async function GET(req: NextRequest) {
 
   let busy: { start?: string | null; end?: string | null }[] = [];
   try {
-    busy = await getBusySlots(dayStart, dayEnd);
+    busy = await getBusySlotsForStaff(staffId, dayStart, dayEnd);
   } catch (err) {
     console.error("Erro ao consultar Google Calendar:", err);
     return NextResponse.json(

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { establishment } from "@/config/establishment";
-import { createCalendarEvent, getBusySlots } from "@/lib/googleCalendar";
+import { createCalendarEvent, getBusySlotsForStaff } from "@/lib/googleCalendar";
 import { BookingPayload } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   ).toISOString();
 
   try {
-    const busy = await getBusySlots(startISO, endISO);
+    const busy = await getBusySlotsForStaff(staffId, startISO, endISO);
     const stillFree = busy.every((b) => {
       if (!b.start || !b.end) return true;
       return new Date(endISO) <= new Date(b.start) || new Date(startISO) >= new Date(b.end);
@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
         `Profissional: ${staff.name}`,
       startISO,
       endISO,
+      staffId,
     });
 
     return NextResponse.json({

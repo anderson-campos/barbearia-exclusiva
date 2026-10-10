@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { establishment } from "@/config/establishment";
-import { createCalendarEvent, getBusySlotsForStaff } from "@/lib/googleCalendar";
+import { createCalendarEvent, getDayData, DayData } from "@/lib/googleCalendar";
+import { resolveHours, toMinutes } from "@/lib/schedule";
 import { BookingPayload } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
@@ -21,7 +22,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Validação do telefone no servidor (DDD + número = 10 ou 11 dígitos)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+    return NextResponse.json({ error: "Data ou horário inválido." }, { status: 400 });
+  }
+
+  // Telefone: DDD + número (10 ou 11 dígitos)
   const phoneDigits = customerPhone.replace(/\D/g, "");
   if (phoneDigits.length < 10 || phoneDigits.length > 11) {
     return NextResponse.json(
@@ -45,25 +50,46 @@ export async function POST(req: NextRequest) {
     new Date(startISO).getTime() + service.durationMinutes * 60000
   ).toISOString();
 
-  // Checagem de última hora: o horário ainda está livre para este profissional?
+  // Lê o dia inteiro no Google Calendar (agenda ocupada + evento "Aberto")
+  let dayData: DayData;
   try {
-    const busy = await getBusySlotsForStaff(staffId, startISO, endISO);
-    const stillFree = busy.every((b) => {
-      if (!b.start || !b.end) return true;
-      return new Date(endISO) <= new Date(b.start) || new Date(startISO) >= new Date(b.end);
-    });
-
-    if (!stillFree) {
-      return NextResponse.json(
-        { error: "Esse horário acabou de ser reservado por outra pessoa. Escolha outro." },
-        { status: 409 }
-      );
-    }
+    dayData = await getDayData(
+      staffId,
+      `${date}T00:00:00-03:00`,
+      `${date}T23:59:59-03:00`
+    );
   } catch (err) {
-    console.error("Erro ao revalidar disponibilidade:", err);
+    console.error("Erro ao consultar Google Calendar:", err);
     return NextResponse.json(
       { error: "Não foi possível confirmar a disponibilidade agora. Tente novamente." },
       { status: 502 }
+    );
+  }
+
+  // O horário escolhido precisa estar dentro do expediente daquela data
+  const hours = resolveHours(date, dayData.openOverride);
+  const startMinutes = toMinutes(time);
+
+  if (
+    !hours ||
+    startMinutes < toMinutes(hours.start) ||
+    startMinutes >= toMinutes(hours.end)
+  ) {
+    return NextResponse.json(
+      { error: "Esse horário está fora do expediente." },
+      { status: 400 }
+    );
+  }
+
+  // Checagem de última hora: o horário ainda está livre?
+  const stillFree = dayData.busy.every(
+    (b) => new Date(endISO) <= new Date(b.start) || new Date(startISO) >= new Date(b.end)
+  );
+
+  if (!stillFree) {
+    return NextResponse.json(
+      { error: "Esse horário acabou de ser reservado por outra pessoa. Escolha outro." },
+      { status: 409 }
     );
   }
 

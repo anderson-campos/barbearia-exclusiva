@@ -50,6 +50,10 @@ export const establishment = {
 
   slotDurationMinutes: 30,
 
+  // Horário usado quando o lojista cria um evento de DIA INTEIRO chamado
+  // "Aberto" em um dia normalmente fechado (ex: abrir um domingo).
+  specialOpenHours: { start: "09:00", end: "14:00" },
+
   services: [
     { id: "corte", name: "Corte de Cabelo", priceCents: 5000, durationMinutes: 30 },
     { id: "barba", name: "Barba", priceCents: 4000, durationMinutes: 20 },

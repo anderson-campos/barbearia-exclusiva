@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { establishment } from "@/config/establishment";
-import { getBusySlotsForStaff } from "@/lib/googleCalendar";
+import { getDayData, DayData } from "@/lib/googleCalendar";
+import { resolveHours, toMinutes } from "@/lib/schedule";
 import { TimeSlot } from "@/lib/types";
 
-// GET /api/availability?date=2026-09-30&staffId=lucas
+// GET /api/availability?date=2026-10-30&staffId=lucas
 export async function GET(req: NextRequest) {
   const dateParam = req.nextUrl.searchParams.get("date");
   const staffId = req.nextUrl.searchParams.get("staffId");
@@ -22,9 +23,24 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const date = new Date(`${dateParam}T00:00:00-03:00`);
-  const weekday = date.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  const hours = establishment.openingHours[weekday];
+  const dayStart = `${dateParam}T00:00:00-03:00`;
+  const dayEnd = `${dateParam}T23:59:59-03:00`;
+
+  // Consulta o Google Calendar primeiro, porque o lojista pode ter criado
+  // um evento "Aberto" que muda o expediente daquela data.
+  let dayData: DayData;
+  try {
+    dayData = await getDayData(staffId, dayStart, dayEnd);
+  } catch (err) {
+    console.error("Erro ao consultar Google Calendar:", err);
+    return NextResponse.json(
+      { error: "Não foi possível consultar a disponibilidade agora. Tente novamente." },
+      { status: 502 }
+    );
+  }
+
+  // Expediente do dia: evento "Aberto" (se existir) ou padrão do config
+  const hours = resolveHours(dateParam, dayData.openOverride);
 
   if (!hours) {
     return NextResponse.json({ slots: [] as TimeSlot[] });
@@ -36,28 +52,13 @@ export async function GET(req: NextRequest) {
     establishment.slotDurationMinutes
   );
 
-  const dayStart = `${dateParam}T00:00:00-03:00`;
-  const dayEnd = `${dateParam}T23:59:59-03:00`;
-
-  let busy: { start?: string | null; end?: string | null }[] = [];
-  try {
-    busy = await getBusySlotsForStaff(staffId, dayStart, dayEnd);
-  } catch (err) {
-    console.error("Erro ao consultar Google Calendar:", err);
-    return NextResponse.json(
-      { error: "Não foi possível consultar a disponibilidade agora. Tente novamente." },
-      { status: 502 }
-    );
-  }
-
   const slots: TimeSlot[] = allSlots.map((time) => {
     const slotStart = new Date(`${dateParam}T${time}:00-03:00`);
     const slotEnd = new Date(
       slotStart.getTime() + establishment.slotDurationMinutes * 60000
     );
 
-    const overlapsBusy = busy.some((b) => {
-      if (!b.start || !b.end) return false;
+    const overlapsBusy = dayData.busy.some((b) => {
       const busyStart = new Date(b.start);
       const busyEnd = new Date(b.end);
       return slotStart < busyEnd && slotEnd > busyStart;
@@ -73,11 +74,8 @@ export async function GET(req: NextRequest) {
 
 function generateSlots(start: string, end: string, stepMinutes: number): string[] {
   const slots: string[] = [];
-  const [startH, startM] = start.split(":").map(Number);
-  const [endH, endM] = end.split(":").map(Number);
-
-  let cursor = startH * 60 + startM;
-  const endMinutes = endH * 60 + endM;
+  let cursor = toMinutes(start);
+  const endMinutes = toMinutes(end);
 
   while (cursor < endMinutes) {
     const h = Math.floor(cursor / 60).toString().padStart(2, "0");

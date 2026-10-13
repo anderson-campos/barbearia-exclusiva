@@ -32,7 +32,7 @@ export const establishment = {
   contact: {
     phone: "(11) 99999-9999",
     whatsapp: "5511999999999",
-    email: "contato@barbearia.com.br",
+    email: "andersonbcamposbr@gmail.com",
     address: "Rua das Estrelas, 123 - São Paulo - SP",
     instagram: "https://instagram.com/seuinstagram",
     facebook: "https://facebook.com/suapagina",

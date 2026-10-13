@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { establishment } from "@/config/establishment";
 
 const dayNames = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -37,9 +38,14 @@ export function Footer() {
         </div>
       </div>
 
-      <p className="text-text-muted text-xs mt-10">
-        © {new Date().getFullYear()} {establishment.name}. Todos os direitos reservados.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-10 text-text-muted text-xs">
+        <p>
+          © {new Date().getFullYear()} {establishment.name}. Todos os direitos reservados.
+        </p>
+        <Link href="/privacidade" className="underline hover:text-text-main">
+          Política de Privacidade
+        </Link>
+      </div>
     </footer>
   );
 }
